@@ -1,0 +1,35 @@
+# Build and equilibrate alpha-U. Run from task_2/.
+variable vacancies index 0
+variable trajectory index data/relax.lammpstrj
+variable relaxed index data/relaxed_uranium.data
+
+units metal
+atom_style atomic
+boundary p p p
+
+# Orthorhombic unit cell from Smirnova et al. (2012), Table 3.
+lattice custom 1.0 a1 2.8361 0 0 a2 0 5.7604 0 a3 0 0 4.9551 &
+    basis 0.0 0.1015 0.25 basis 0.0 0.8985 0.75 &
+    basis 0.5 0.6015 0.25 basis 0.5 0.3985 0.75
+region box block 0 6 0 3 0 3 units lattice
+create_box 1 box
+create_atoms 1 box
+if "${vacancies} > 0" then "delete_atoms random count ${vacancies} yes all NULL 53627"
+
+pair_style eam/alloy
+pair_coeff * * data/U.eam.sss2012.alloy U
+
+thermo 500
+thermo_style custom step time atoms temp press pe vol lx ly lz
+minimize 1e-8 1e-6 1000 10000
+
+# Establish the room-temperature starting state before heating.
+reset_timestep 0
+timestep 0.001
+velocity all create 300.0 43127 mom yes dist gaussian
+fix equilibrate all npt temp 300.0 300.0 0.1 aniso 1.01325 1.01325 1.0
+dump crystal all custom 500 ${trajectory} id type x y z
+dump_modify crystal sort id
+run 10000
+
+write_data ${relaxed} nocoeff

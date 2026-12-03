@@ -1,3 +1,5 @@
 *.dat
 *.lammps
 *.log
+*.lammpstrj
+*.data

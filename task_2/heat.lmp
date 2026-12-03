@@ -1,0 +1,31 @@
+# Heat a relaxed uranium crystal. Run from task_2/.
+variable relaxed index data/relaxed_uranium.data
+variable trajectory index data/heat.lammpstrj
+variable melt index data/ideal_melt.data
+
+units metal
+atom_style atomic
+boundary p p p
+read_data ${relaxed}
+
+pair_style eam/alloy
+pair_coeff * * data/U.eam.sss2012.alloy U
+
+timestep 0.001
+reset_timestep 0
+thermo 100
+thermo_style custom step time temp pe vol press
+thermo_modify norm yes
+
+dump heating all custom 500 ${trajectory} id type x y z ix iy iz
+dump_modify heating sort id
+
+# Ramp from 300 K to 2000 K at 10 K/ps and 1 atm.
+fix ramp all npt temp 300.0 2000.0 0.1 aniso 1.01325 1.01325 1.0
+run 170000
+unfix ramp
+
+# Hold at 2000 K to prepare a common starting state for cooling.
+fix hold all npt temp 2000.0 2000.0 0.1 aniso 1.01325 1.01325 1.0
+run 10000
+write_data ${melt} nocoeff

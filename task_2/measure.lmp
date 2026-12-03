@@ -1,0 +1,31 @@
+# Measure uranium at a fixed temperature after a short NPT equilibration.
+variable temperature index 300
+variable source index data/relaxed_uranium.data
+variable heat_step index 0
+
+units metal
+atom_style atomic
+boundary p p p
+read_data ${source}
+if "${heat_step} > 0" then "read_dump data/heat.lammpstrj ${heat_step} x y z ix iy iz box yes"
+
+pair_style eam/alloy
+pair_coeff * * data/U.eam.sss2012.alloy U
+timestep 0.001
+reset_timestep 0
+thermo 500
+thermo_style custom step time temp pe lx ly lz
+thermo_modify norm yes
+
+velocity all create ${temperature} 62411 mom yes dist gaussian
+fix equilibrate all npt temp ${temperature} ${temperature} 0.1 aniso 1.01325 1.01325 1.0
+run 5000
+unfix equilibrate
+
+reset_timestep 0
+fix sample all nvt temp ${temperature} ${temperature} 0.1
+compute radial all rdf 120
+fix save_rdf all ave/time 50 100 5000 c_radial[*] file data/rdf_${temperature}.dat mode vector
+compute displacement all msd com yes
+fix save_msd all ave/time 100 1 100 c_displacement[4] file data/msd_${temperature}.dat
+run 20000

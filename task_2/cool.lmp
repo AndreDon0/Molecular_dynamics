@@ -1,0 +1,24 @@
+# Cool the same uranium melt at either rate. Run from task_2/.
+variable sample index fast
+variable steps index 85000
+variable stride index 500
+
+units metal
+atom_style atomic
+boundary p p p
+read_data data/ideal_melt.data
+
+pair_style eam/alloy
+pair_coeff * * data/U.eam.sss2012.alloy U
+
+timestep 0.001
+reset_timestep 0
+thermo 500
+thermo_style custom step time temp pe vol press
+thermo_modify norm yes
+
+dump cooling all custom ${stride} data/cool_${sample}.lammpstrj id type x y z ix iy iz
+dump_modify cooling sort id
+
+fix ramp all npt temp 2000.0 300.0 0.1 aniso 1.01325 1.01325 1.0
+run ${steps}

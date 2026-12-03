@@ -1,0 +1,1 @@
+- supplementory lammps code what could be used under `data/code_examples`
